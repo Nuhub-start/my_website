@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户资料 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar { background: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
+        .top-bar .title { font-size: 18px; font-weight: 600; color: #1a1a1a; letter-spacing: 1px; }
+        .top-bar .title a { text-decoration: none; color: #1a1a1a; }
+        .top-bar .title span { font-size: 13px; font-weight: 400; color: #999; margin-left: 8px; }
+        .top-bar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .top-bar .actions button { border: none; background: none; padding: 6px 12px; font-size: 14px; cursor: pointer; border-radius: 0; transition: background 0.3s; }
+        .top-bar .actions button:hover { background: #f0f0f0; }
+        .top-bar .actions .logout { color: #d32f2f; }
+        .content { flex: 1; padding: 20px; max-width: 600px; margin: 0 auto; width: 100%; }
+        .card { background: white; padding: 24px; border: 1px solid #eee; margin-bottom: 16px; }
+        .card h2 { font-size: 18px; margin-bottom: 12px; }
+        .card input { width: 100%; padding: 8px 0; border: none; border-bottom: 1px solid #ccc; background: transparent; font-size: 14px; outline: none; margin: 6px 0; }
+        .card input:focus { border-bottom-color: #1a1a1a; }
+        .btn { padding: 8px 24px; border: none; background: #1a1a1a; color: white; cursor: pointer; border-radius: 0; font-size: 14px; }
+        .btn:hover { background: #333; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="title"><a href="/index">← 返回</a> 📖 回忆录 <span>👤 用户资料</span></div>
+        <div class="actions">
+            <button class="logout" onclick="window.location.href='/logout'">退出登录</button>
+        </div>
+    </div>
+    <div class="content">
+        <div class="card">
+            <h2>👤 我的资料</h2>
+            <form id="profileForm" onsubmit="updateProfile(event)">
+                <input type="text" id="nickname" placeholder="昵称（30天内可改2次）" value="{{ username }}">
+                <input type="file" id="avatar" accept="image/*">
+                <button type="submit" class="btn">保存</button>
+                <div id="msg" style="margin-top:10px;font-size:13px;color:#2e7d32;"></div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function updateProfile(e) {
+            e.preventDefault();
+            var nickname = document.getElementById('nickname').value.trim();
+            var avatar = document.getElementById('avatar').files[0];
+            var msg = document.getElementById('msg');
+            var formData = new FormData();
+            if (nickname) formData.append('nickname', nickname);
+            if (avatar) formData.append('avatar', avatar);
+            fetch('/api/user/update_profile', { method: 'POST', body: formData })
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    msg.textContent = data.msg;
+                    if (data.success) msg.style.color = '#2e7d32';
+                    else msg.style.color = '#d32f2f';
+                })
+                .catch(function() { msg.textContent = '请求失败'; });
+        }
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

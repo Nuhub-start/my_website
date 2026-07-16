@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统维护中 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { min-height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(145deg, #e8ecf1 0%, #d5dce6 50%, #c5cdd8 100%); font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+        .box { text-align: center; max-width: 500px; padding: 40px 20px; }
+        .box .icon { font-size: 72px; display: block; margin-bottom: 16px; }
+        .box h1 { font-size: 28px; color: #1a1a1a; margin-bottom: 12px; }
+        .box p { font-size: 16px; color: #666; line-height: 1.8; }
+        .box .time { font-size: 14px; color: #999; margin-top: 12px; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <span class="icon">🔧</span>
+        <h1>系统维护中</h1>
+        <p>网站正在进行维护升级，<br>预计 <span id="remainTime">计算中...</span> 后恢复访问。</p>
+        <p style="font-size:14px;color:#999;margin-top:8px;">请稍后再试，感谢您的理解！</p>
+    </div>
+    <script>
+        var until = {{ until|default(0) }};
+        function updateTime() {
+            var now = Date.now() / 1000;
+            var remain = Math.max(0, until - now);
+            if (remain <= 0) {
+                document.getElementById('remainTime').textContent = '即将恢复';
+                return;
+            }
+            var hours = Math.floor(remain / 3600);
+            var mins = Math.floor((remain % 3600) / 60);
+            var secs = Math.floor(remain % 60);
+            document.getElementById('remainTime').textContent = hours + '小时' + mins + '分钟' + secs + '秒';
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

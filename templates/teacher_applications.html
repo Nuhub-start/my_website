@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师申请审核 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar { background: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
+        .top-bar .title { font-size: 18px; font-weight: 600; color: #1a1a1a; letter-spacing: 1px; }
+        .top-bar .title a { text-decoration: none; color: #1a1a1a; }
+        .top-bar .title span { font-size: 13px; font-weight: 400; color: #999; margin-left: 8px; }
+        .top-bar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .top-bar .actions button { border: none; background: none; padding: 6px 12px; font-size: 14px; cursor: pointer; border-radius: 0; transition: background 0.3s; }
+        .top-bar .actions button:hover { background: #f0f0f0; }
+        .top-bar .actions .logout { color: #d32f2f; }
+        .content { flex: 1; padding: 20px; max-width: 800px; margin: 0 auto; width: 100%; }
+        .app-item { background: white; padding: 16px 20px; border: 1px solid #eee; margin-bottom: 12px; }
+        .app-item .name { font-weight: 600; font-size: 16px; color: #1a1a1a; }
+        .app-item .info { font-size: 14px; color: #666; margin: 4px 0; }
+        .app-item .reason { font-size: 14px; color: #333; background: #f5f5f5; padding: 8px 12px; margin: 6px 0; }
+        .app-item .status { font-size: 13px; margin: 6px 0; }
+        .app-item .status.pending { color: #f5a623; }
+        .app-item .status.approved { color: #2e7d32; }
+        .app-item .status.rejected { color: #d32f2f; }
+        .app-item .actions { margin-top: 8px; display: flex; gap: 10px; }
+        .app-item .actions button { padding: 6px 16px; border: none; cursor: pointer; border-radius: 0; font-size: 13px; }
+        .app-item .actions .approve { background: #2e7d32; color: white; }
+        .app-item .actions .approve:hover { background: #1b5e20; }
+        .app-item .actions .reject { background: #d32f2f; color: white; }
+        .app-item .actions .reject:hover { background: #b71c1c; }
+        .app-item .actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .no-apps { color: #999; text-align: center; padding: 40px 0; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="title"><a href="/index">← 返回</a> 📖 回忆录 <span>📋 教师申请审核</span></div>
+        <div class="actions">
+            <button class="logout" onclick="window.location.href='/logout'">退出登录</button>
+        </div>
+    </div>
+    <div class="content">
+        <h2 style="font-size:20px;margin-bottom:16px;">📋 教师申请审核</h2>
+        <div id="appList"><div class="no-apps">加载中...</div></div>
+    </div>
+    <script>
+        function loadApps() {
+            fetch('/api/admin/get_teacher_apps')
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (!data.success) {
+                        document.getElementById('appList').innerHTML = '<div class="no-apps">' + data.msg + '</div>';
+                        return;
+                    }
+                    var apps = data.apps || [];
+                    if (apps.length === 0) {
+                        document.getElementById('appList').innerHTML = '<div class="no-apps">暂无教师申请</div>';
+                        return;
+                    }
+                    var html = '';
+                    for (var i = 0; i < apps.length; i++) {
+                        var a = apps[i];
+                        var statusClass = a.status === '待审核' ? 'pending' : (a.status === '已通过' ? 'approved' : 'rejected');
+                        var actions = '';
+                        if (a.status === '待审核') {
+                            actions = '<div class="actions"><button class="approve" onclick="handleApprove(\'' + a.id + '\',\'approve\')">✅ 通过</button><button class="reject" onclick="handleApprove(\'' + a.id + '\',\'reject\')">❌ 拒绝</button></div>';
+                        }
+                        html += '<div class="app-item">' +
+                            '<div class="name">' + a.name + '（' + a.subject + '）</div>' +
+                            '<div class="info">📱 ' + a.phone + ' | 📧 ' + a.email + '</div>' +
+                            '<div class="info">提交时间：' + a.submitted_at + '</div>' +
+                            '<div class="reason">📝 ' + a.reason + '</div>' +
+                            '<div class="status ' + statusClass + '">状态：' + a.status + '</div>' +
+                            actions +
+                            '</div>';
+                    }
+                    document.getElementById('appList').innerHTML = html;
+                })
+                .catch(function() {
+                    document.getElementById('appList').innerHTML = '<div class="no-apps">加载失败</div>';
+                });
+        }
+
+        function handleApprove(appId, action) {
+            if (!confirm(action === 'approve' ? '确定要通过此申请吗？' : '确定要拒绝此申请吗？')) return;
+            fetch('/api/admin/approve_teacher', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ app_id: appId, action: action })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                alert(data.msg);
+                if (data.success) loadApps();
+            })
+            .catch(function() { alert('操作失败'); });
+        }
+
+        document.addEventListener('DOMContentLoaded', loadApps);
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

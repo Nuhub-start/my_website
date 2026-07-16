@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>私信列表 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar { background: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
+        .top-bar .title { font-size: 18px; font-weight: 600; color: #1a1a1a; letter-spacing: 1px; }
+        .top-bar .title a { text-decoration: none; color: #1a1a1a; }
+        .top-bar .title span { font-size: 13px; font-weight: 400; color: #999; margin-left: 8px; }
+        .top-bar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .top-bar .actions button { border: none; background: none; padding: 6px 12px; font-size: 14px; cursor: pointer; border-radius: 0; transition: background 0.3s; }
+        .top-bar .actions button:hover { background: #f0f0f0; }
+        .top-bar .actions .logout { color: #d32f2f; }
+        .content { flex: 1; padding: 20px; max-width: 800px; margin: 0 auto; width: 100%; }
+        .conv-item { background: white; padding: 16px 20px; border: 1px solid #eee; margin-bottom: 8px; cursor: pointer; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center; }
+        .conv-item:hover { background: #f8f9fa; }
+        .conv-item .name { font-weight: 600; font-size: 16px; color: #1a1a1a; }
+        .conv-item .name .unread { display: inline-block; background: #d32f2f; color: white; font-size: 11px; padding: 0 6px; border-radius: 0; margin-left: 6px; }
+        .conv-item .last { font-size: 13px; color: #999; margin-top: 2px; }
+        .conv-item .time { font-size: 12px; color: #999; flex-shrink: 0; margin-left: 12px; }
+        .no-conv { color: #999; text-align: center; padding: 40px 0; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="title"><a href="/index">← 返回</a> 📖 回忆录 <span>📨 私信列表</span></div>
+        <div class="actions">
+            <button class="logout" onclick="window.location.href='/logout'">退出登录</button>
+        </div>
+    </div>
+    <div class="content">
+        <h2 style="font-size:20px;margin-bottom:16px;">📨 私信</h2>
+        <div id="convList"><div class="no-conv">加载中...</div></div>
+    </div>
+    <script>
+        var username = "{{ username }}";
+
+        function loadConversations() {
+            fetch('/api/private/get_conversations')
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (!data.success) { document.getElementById('convList').innerHTML = '<div class="no-conv">' + data.msg + '</div>'; return; }
+                    var convs = data.conversations || {};
+                    var keys = Object.keys(convs);
+                    if (keys.length === 0) {
+                        document.getElementById('convList').innerHTML = '<div class="no-conv">暂无私信</div>';
+                        return;
+                    }
+                    var html = '';
+                    for (var i = 0; i < keys.length; i++) {
+                        var key = keys[i];
+                        var item = convs[key];
+                        var unreadHtml = item.unread > 0 ? '<span class="unread">' + item.unread + '</span>' : '';
+                        html += '<div class="conv-item" onclick="window.location.href=\'/app/private/chat/' + encodeURIComponent(key) + '\'">' +
+                            '<div><div class="name">' + key + unreadHtml + '</div><div class="last">' + item.last_msg + '</div></div>' +
+                            '<div class="time">' + item.last_time + '</div>' +
+                            '</div>';
+                    }
+                    document.getElementById('convList').innerHTML = html;
+                })
+                .catch(function() { document.getElementById('convList').innerHTML = '<div class="no-conv">加载失败</div>'; });
+        }
+
+        document.addEventListener('DOMContentLoaded', loadConversations);
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>私信 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar { background: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
+        .top-bar .title { font-size: 18px; font-weight: 600; color: #1a1a1a; letter-spacing: 1px; }
+        .top-bar .title a { text-decoration: none; color: #1a1a1a; }
+        .top-bar .title span { font-size: 13px; font-weight: 400; color: #999; margin-left: 8px; }
+        .top-bar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .top-bar .actions button { border: none; background: none; padding: 6px 12px; font-size: 14px; cursor: pointer; border-radius: 0; transition: background 0.3s; }
+        .top-bar .actions button:hover { background: #f0f0f0; }
+        .top-bar .actions .logout { color: #d32f2f; }
+        .content { flex: 1; padding: 20px; max-width: 800px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; }
+        .chat-container { background: white; border: 1px solid #eee; display: flex; flex-direction: column; height: 100%; min-height: 400px; }
+        .chat-messages { flex: 1; padding: 16px 20px; overflow-y: auto; max-height: 500px; min-height: 300px; }
+        .chat-msg { margin-bottom: 8px; font-size: 14px; padding: 4px 8px; border-bottom: 1px solid #f5f5f5; }
+        .chat-msg .sender { font-weight: 600; margin-right: 6px; }
+        .chat-msg .sender.me { color: #1a1a1a; }
+        .chat-msg .sender.other { color: #1565c0; }
+        .chat-msg .time { font-size: 11px; color: #999; margin-left: 8px; }
+        .chat-msg .content { color: #333; word-break: break-word; }
+        .no-messages { color: #999; text-align: center; padding: 20px 0; }
+        .chat-input-area { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid #eee; background: #fafafa; flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+        .chat-input-area input { flex: 1; padding: 8px 12px; border: 1px solid #ddd; border-radius: 0; font-size: 14px; min-width: 120px; outline: none; }
+        .chat-input-area input:focus { border-color: #1a1a1a; }
+        .chat-input-area button { padding: 8px 20px; border: none; background: #1a1a1a; color: white; cursor: pointer; border-radius: 0; font-size: 14px; }
+        .chat-input-area button:hover { background: #333; }
+        .chat-input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .info-bar { background: #f0f2f5; padding: 8px 16px; font-size: 13px; color: #666; border-bottom: 1px solid #eee; flex-shrink: 0; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="title"><a href="/app/private">← 返回</a> 📖 回忆录 <span id="chatTitle">私信</span></div>
+        <div class="actions">
+            <button class="logout" onclick="window.location.href='/logout'">退出登录</button>
+        </div>
+    </div>
+    <div class="content">
+        <div class="chat-container">
+            <div class="info-bar" id="infoBar">与 <span id="otherUser">用户</span> 的私信</div>
+            <div class="chat-messages" id="chatMessages"><div class="no-messages">加载中...</div></div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="输入消息..." maxlength="500">
+                <button id="sendBtn" onclick="sendMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        var username = "{{ username }}";
+        var other = "";
+        var messages = [];
+        var sendCount = 0;
+        var lastSendTime = 0;
+
+        // 从URL获取对方用户名
+        var path = window.location.pathname;
+        var parts = path.split('/');
+        other = parts[parts.length - 1] || '';
+        document.getElementById('otherUser').textContent = other;
+        document.getElementById('chatTitle').textContent = '与 ' + other + ' 的私信';
+
+        function loadMessages() {
+            fetch('/api/private/get/' + encodeURIComponent(other))
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        messages = data.messages || [];
+                        renderMessages();
+                    }
+                })
+                .catch(function() {});
+        }
+
+        function renderMessages() {
+            var container = document.getElementById('chatMessages');
+            container.innerHTML = '';
+            if (!messages || messages.length === 0) {
+                container.innerHTML = '<div class="no-messages">暂无消息</div>';
+                return;
+            }
+            for (var i = 0; i < messages.length; i++) {
+                var msg = messages[i];
+                var div = document.createElement('div');
+                div.className = 'chat-msg';
+                var isMe = msg.from === username;
+                div.innerHTML = '<span class="sender ' + (isMe ? 'me' : 'other') + '">' + (isMe ? '我' : msg.from) + '</span><span class="time">' + msg.time + '</span><span class="content">' + msg.content + '</span>';
+                container.appendChild(div);
+            }
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            var input = document.getElementById('chatInput');
+            var text = input.value.trim();
+            if (!text) { alert('请输入内容'); return; }
+            var now = Date.now();
+            if (now - lastSendTime > 1000) { sendCount = 0; lastSendTime = now; }
+            if (sendCount >= 5) { alert('⏳ 发送太频繁，请稍候'); return; }
+            fetch('/api/private/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ to: other, content: text })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    input.value = '';
+                    sendCount++;
+                    loadMessages();
+                } else {
+                    alert('❌ ' + data.msg);
+                }
+            })
+            .catch(function() { alert('发送失败'); });
+        }
+
+        document.getElementById('chatInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMessages();
+            setInterval(loadMessages, 5000);
+        });
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

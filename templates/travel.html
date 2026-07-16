@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar { background: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
+        .top-bar .title { font-size: 18px; font-weight: 600; color: #1a1a1a; letter-spacing: 1px; }
+        .top-bar .title a { text-decoration: none; color: #1a1a1a; }
+        .top-bar .title span { font-size: 13px; font-weight: 400; color: #999; margin-left: 8px; }
+        .top-bar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .top-bar .actions button { border: none; background: none; padding: 6px 12px; font-size: 14px; cursor: pointer; border-radius: 0; transition: background 0.3s; }
+        .top-bar .actions button:hover { background: #f0f0f0; }
+        .top-bar .actions .logout { color: #d32f2f; }
+        .content { flex: 1; padding: 20px; max-width: 800px; margin: 0 auto; width: 100%; }
+        .card { background: white; padding: 20px 24px; border: 1px solid #eee; margin-bottom: 16px; }
+        .card h2 { font-size: 18px; margin-bottom: 8px; }
+        .card .sub { font-size: 14px; color: #666; }
+        .xp-bar { background: #e8e8e8; height: 8px; margin: 8px 0 12px 0; }
+        .xp-bar .fill { height: 100%; background: #1a1a1a; width: 0%; }
+        .btn { padding: 6px 16px; border: none; background: #1a1a1a; color: white; cursor: pointer; border-radius: 0; font-size: 13px; }
+        .btn:hover { background: #333; }
+        .btn-success { background: #2e7d32; }
+        .btn-success:hover { background: #1b5e20; }
+        .btn-danger { background: #d32f2f; }
+        .btn-danger:hover { background: #b71c1c; }
+        .btn-primary { background: #1565c0; }
+        .btn-primary:hover { background: #0d47a1; }
+        .flex { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .homework-item { padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+        .homework-item:last-child { border-bottom: none; }
+        .homework-item .hw-title { font-weight: 500; font-size: 15px; }
+        .homework-item .meta { font-size: 13px; color: #666; margin-top: 4px; }
+        .homework-item .status { font-size: 13px; margin-top: 4px; }
+        .status-done { color: #2e7d32; }
+        .status-excellent { color: #f5a623; font-weight: 600; }
+        .status-pending { color: #999; }
+        .tab-bar { display: flex; border-bottom: 1px solid #e0e0e0; background: white; margin-bottom: 16px; }
+        .tab { padding: 12px 20px; font-size: 15px; cursor: pointer; border-bottom: 3px solid transparent; color: #666; background: none; border: none; }
+        .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 600; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .modal-box { background: white; padding: 24px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-box h2 { text-align: center; margin-bottom: 12px; }
+        .modal-box input, .modal-box textarea, .modal-box select { width: 100%; padding: 8px; margin: 6px 0; border: 1px solid #ddd; font-size: 14px; }
+        .modal-box textarea { min-height: 80px; resize: vertical; }
+        .modal-box .close-btn { display: block; margin: 12px auto 0; padding: 8px 32px; border: none; background: #1a1a1a; color: white; cursor: pointer; border-radius: 0; }
+        .inner-box { text-align: center; max-width: 500px; margin: 0 auto; padding: 40px 20px; }
+        .inner-box .icon { font-size: 64px; display: block; margin-bottom: 16px; }
+        .inner-box h2 { font-size: 24px; color: #1a1a1a; margin-bottom: 12px; }
+        .inner-box p { font-size: 16px; color: #999; line-height: 1.8; }
+        .loading { text-align: center; color: #999; padding: 40px 0; }
+        .error-msg { color: #d32f2f; text-align: center; padding: 20px 0; }
+        @media (max-width: 600px) {
+            .tab { padding: 10px 12px; font-size: 13px; }
+            .flex { gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="title"><a href="/index">← 返回</a> 📖 回忆录 <span>🎒 Travel</span></div>
+        <div class="actions">
+            <button class="logout" onclick="window.location.href='/logout'">退出登录</button>
+        </div>
+    </div>
+    <div class="content" id="app">
+        <div class="loading" id="loading">加载中...</div>
+        <div id="mainContent" style="display:none;">
+            <!-- 阅历信息 -->
+            <div class="card">
+                <h2>🎒 冒险阅历</h2>
+                <div class="sub">当前阅历：<span id="xpDisplay">0</span> XP</div>
+                <div class="sub">等级：<span id="levelDisplay">Lv.0</span></div>
+                <div class="xp-bar"><div class="fill" id="xpBar"></div></div>
+                <div class="sub" style="font-size:13px;color:#999;" id="xpNext">升级还需 2000 XP</div>
+            </div>
+
+            <!-- 选项卡（老师/超管可见） -->
+            <div id="teacherTabs" style="display:none;">
+                <div class="tab-bar">
+                    <button class="tab active" data-tab="create" onclick="switchTab('create')">📝 布置作业</button>
+                    <button class="tab" data-tab="grade" onclick="switchTab('grade')">📋 批改作业</button>
+                </div>
+            </div>
+
+            <!-- 学生视图：作业列表 -->
+            <div id="studentView">
+                <div class="card">
+                    <h2>📋 作业列表</h2>
+                    <div id="homeworkList"><p style="color:#999;">加载中...</p></div>
+                </div>
+                <div class="flex">
+                    <button class="btn btn-success" onclick="openSubmitModal()">📤 提交作业</button>
+                </div>
+            </div>
+
+            <!-- 老师视图：布置作业 -->
+            <div id="createView" class="tab-content">
+                <div class="card">
+                    <h2>📝 布置作业</h2>
+                    <form id="createForm" onsubmit="createHomework(event)">
+                        <input type="text" id="hwTitle" placeholder="作业标题" required>
+                        <textarea id="hwContent" placeholder="作业内容（详细描述）" required></textarea>
+                        <input type="date" id="hwDeadline" required>
+                        <button type="submit" class="btn btn-success" style="width:100%;margin-top:8px;">发布作业</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>📋 已发布的作业</h2>
+                    <div id="teacherHomeworkList"><p style="color:#999;">加载中...</p></div>
+                </div>
+            </div>
+
+            <!-- 老师视图：批改作业 -->
+            <div id="gradeView" class="tab-content">
+                <div class="card">
+                    <h2>📋 批改作业</h2>
+                    <select id="gradeHomeworkSelect" onchange="loadSubmissions()">
+                        <option value="">选择作业</option>
+                    </select>
+                    <div id="submissionsList"><p style="color:#999;">请先选择作业</p></div>
+                </div>
+            </div>
+        </div>
+        <div class="error-msg" id="errorMsg" style="display:none;"></div>
+    </div>
+
+    <!-- 提交作业弹窗 -->
+    <div id="submitModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeSubmitModal()">
+        <div class="modal-box">
+            <h2>📤 提交作业</h2>
+            <select id="submitHomeworkSelect">
+                <option value="">选择作业</option>
+            </select>
+            <textarea id="submitContent" placeholder="作业内容..." rows="4"></textarea>
+            <button class="btn btn-success" onclick="submitHomework()" style="width:100%;">提交</button>
+            <button class="close-btn" onclick="closeSubmitModal()">取消</button>
+        </div>
+    </div>
+
+    <script>
+        var username = "{{ username }}";
+        var role = "{{ role }}";
+        var accessDenied = {{ access_denied|lower }};
+        var isTeacher = role === 'teacher' || role === 'super_admin';
+        var homeworkData = [];
+
+        if (accessDenied) {
+            document.getElementById('app').innerHTML = `
+                <div class="inner-box">
+                    <span class="icon">🚀</span>
+                    <h2>敬请期待</h2>
+                    <p>该功能正在开发中，<br>即将上线！</p>
+                    <a href="/index" class="btn">← 返回主页</a>
+                </div>
+            `;
+        } else {
+            loadTravelData();
+            if (isTeacher) {
+                document.getElementById('teacherTabs').style.display = 'block';
+                document.getElementById('createView').classList.add('active');
+                document.getElementById('studentView').style.display = 'none';
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+            document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+            document.querySelector('.tab[data-tab="' + tab + '"]').classList.add('active');
+            document.getElementById(tab + 'View').classList.add('active');
+        }
+
+        function loadTravelData() {
+            fetch('/api/travel/get')
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    document.getElementById('loading').style.display = 'none';
+                    if (!data.success) {
+                        document.getElementById('errorMsg').textContent = data.msg || '加载失败';
+                        document.getElementById('errorMsg').style.display = 'block';
+                        return;
+                    }
+                    document.getElementById('mainContent').style.display = 'block';
+                    updateUser(data);
+                    homeworkData = data.homework || [];
+                    renderHomework(data.homework || []);
+                    if (isTeacher) {
+                        renderTeacherHomework(data.homework || []);
+                        populateGradeSelect(data.homework || []);
+                        populateSubmitSelect(data.homework || []);
+                    }
+                })
+                .catch(function() {
+                    document.getElementById('loading').textContent = '加载失败，请刷新重试';
+                });
+        }
+
+        function updateUser(data) {
+            var xp = data.xp || 0;
+            var level = data.level || 0;
+            document.getElementById('xpDisplay').textContent = xp;
+            document.getElementById('levelDisplay').textContent = 'Lv.' + level;
+
+            var nextXp = 2000 + level * 250;
+            var pct = Math.min(100, (xp - getLevelXp(level)) / (nextXp - getLevelXp(level)) * 100);
+            document.getElementById('xpBar').style.width = Math.max(0, pct) + '%';
+            document.getElementById('xpNext').textContent = '升级还需 ' + Math.max(0, nextXp - xp) + ' XP';
+        }
+
+        function getLevelXp(level) {
+            if (level === 0) return 0;
+            var xp = 0;
+            for (var i = 0; i < level; i++) {
+                xp += 2000 + i * 250;
+            }
+            return xp;
+        }
+
+        function renderHomework(homework) {
+            var container = document.getElementById('homeworkList');
+            if (!homework || homework.length === 0) {
+                container.innerHTML = '<p style="color:#999;">暂无作业</p>';
+                return;
+            }
+            var html = '';
+            homework.forEach(function(hw) {
+                var submitted = hw.submissions || [];
+                var mySub = submitted.find(function(s) { return s.student === username; });
+                var statusText = '未提交';
+                var statusClass = 'status-pending';
+                if (mySub) {
+                    if (mySub.status === '待批改') {
+                        statusText = '⏳ 待批改';
+                        statusClass = 'status-pending';
+                    } else if (mySub.status === '已批改') {
+                        var extra = mySub.is_excellent ? ' ⭐ 优秀' : '';
+                        statusText = '✅ 已批改 +' + mySub.score + ' XP' + extra;
+                        statusClass = 'status-done';
+                    }
+                }
+                html += '<div class="homework-item">' +
+                    '<div class="hw-title">📝 ' + hw.title + '</div>' +
+                    '<div class="meta">截止：' + hw.deadline + ' | 发布：' + hw.published_by + '</div>' +
+                    '<div class="status"><span class="' + statusClass + '">' + statusText + '</span></div>' +
+                    '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function renderTeacherHomework(homework) {
+            var container = document.getElementById('teacherHomeworkList');
+            if (!homework || homework.length === 0) {
+                container.innerHTML = '<p style="color:#999;">暂无已发布的作业</p>';
+                return;
+            }
+            var html = '';
+            homework.forEach(function(hw) {
+                var subs = hw.submissions || [];
+                var submitted = subs.filter(function(s) { return s.status === '待批改'; }).length;
+                var total = subs.length;
+                html += '<div class="homework-item">' +
+                    '<div class="hw-title">📝 ' + hw.title + '</div>' +
+                    '<div class="meta">截止：' + hw.deadline + ' | 提交：' + total + '人，待批改：' + submitted + '人</div>' +
+                    '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function populateGradeSelect(homework) {
+            var select = document.getElementById('gradeHomeworkSelect');
+            select.innerHTML = '<option value="">选择作业</option>';
+            homework.forEach(function(hw) {
+                var opt = document.createElement('option');
+                opt.value = hw.id;
+                opt.textContent = hw.title;
+                select.appendChild(opt);
+            });
+        }
+
+        function populateSubmitSelect(homework) {
+            var select = document.getElementById('submitHomeworkSelect');
+            select.innerHTML = '<option value="">选择作业</option>';
+            homework.forEach(function(hw) {
+                var sub = hw.submissions || [];
+                var already = sub.some(function(s) { return s.student === username && s.status !== '待批改'; });
+                if (!already) {
+                    var opt = document.createElement('option');
+                    opt.value = hw.id;
+                    opt.textContent = hw.title;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        function loadSubmissions() {
+            var hwId = document.getElementById('gradeHomeworkSelect').value;
+            var container = document.getElementById('submissionsList');
+            if (!hwId) {
+                container.innerHTML = '<p style="color:#999;">请先选择作业</p>';
+                return;
+            }
+            var hw = homeworkData.find(function(h) { return h.id === hwId; });
+            if (!hw) {
+                container.innerHTML = '<p style="color:#999;">作业不存在</p>';
+                return;
+            }
+            var subs = hw.submissions || [];
+            if (subs.length === 0) {
+                container.innerHTML = '<p style="color:#999;">暂无提交</p>';
+                return;
+            }
+            var html = '';
+            subs.forEach(function(s) {
+                var statusText = s.status === '待批改' ? '⏳ 待批改' : '✅ 已批改';
+                var scoreText = s.status === '已批改' ? '+' + s.score + ' XP' : '';
+                html += '<div class="homework-item">' +
+                    '<div class="hw-title">👤 ' + s.student + '</div>' +
+                    '<div class="meta">提交时间：' + s.submitted_at + '</div>' +
+                    '<div class="meta">内容：' + s.content + '</div>' +
+                    '<div class="status">' + statusText + ' ' + scoreText + '</div>';
+                if (s.status === '待批改' && isTeacher) {
+                    html += '<div class="flex" style="margin-top:8px;">' +
+                        '<input type="number" id="score_' + s.student + '" placeholder="分数" style="width:80px;padding:4px;">' +
+                        '<input type="text" id="comment_' + s.student + '" placeholder="评语" style="flex:1;padding:4px;">' +
+                        '<label><input type="checkbox" id="excellent_' + s.student + '"> ⭐ 优秀</label>' +
+                        '<button class="btn btn-success" onclick="gradeHomework(\'' + hw.id + '\',\'' + s.student + '\')">批改</button>' +
+                        '</div>';
+                }
+                if (s.comment) {
+                    html += '<div class="meta">评语：' + s.comment + '</div>';
+                }
+                html += '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function gradeHomework(hwId, student) {
+            var score = parseInt(document.getElementById('score_' + student).value);
+            var comment = document.getElementById('comment_' + student).value.trim();
+            var excellent = document.getElementById('excellent_' + student).checked;
+            if (isNaN(score) || score <= 0) {
+                alert('请输入有效分数');
+                return;
+            }
+            fetch('/api/travel/grade_homework', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    homework_id: hwId,
+                    student: student,
+                    score: score,
+                    comment: comment,
+                    is_excellent: excellent
+                })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                alert(data.msg);
+                if (data.success) loadTravelData();
+            })
+            .catch(function() { alert('批改失败'); });
+        }
+
+        function createHomework(e) {
+            e.preventDefault();
+            var title = document.getElementById('hwTitle').value.trim();
+            var content = document.getElementById('hwContent').value.trim();
+            var deadline = document.getElementById('hwDeadline').value;
+            if (!title || !content || !deadline) {
+                alert('请填写完整信息');
+                return;
+            }
+            fetch('/api/travel/create_homework', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title, content: content, deadline: deadline })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                alert(data.msg);
+                if (data.success) {
+                    document.getElementById('createForm').reset();
+                    loadTravelData();
+                }
+            })
+            .catch(function() { alert('发布失败'); });
+        }
+
+        function openSubmitModal() {
+            document.getElementById('submitModal').style.display = 'flex';
+            populateSubmitSelect(homeworkData);
+        }
+
+        function closeSubmitModal() {
+            document.getElementById('submitModal').style.display = 'none';
+        }
+
+        function submitHomework() {
+            var hwId = document.getElementById('submitHomeworkSelect').value;
+            var content = document.getElementById('submitContent').value.trim();
+            if (!hwId) { alert('请选择作业'); return; }
+            if (!content) { alert('请输入作业内容'); return; }
+            fetch('/api/travel/submit_homework', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ homework_id: hwId, content: content })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                alert(data.msg);
+                if (data.success) {
+                    closeSubmitModal();
+                    loadTravelData();
+                }
+            })
+            .catch(function() { alert('提交失败'); });
+        }
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

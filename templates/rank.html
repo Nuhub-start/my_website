@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排位赛 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar { background: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
+        .top-bar .title { font-size: 18px; font-weight: 600; color: #1a1a1a; letter-spacing: 1px; }
+        .top-bar .title a { text-decoration: none; color: #1a1a1a; }
+        .top-bar .title span { font-size: 13px; font-weight: 400; color: #999; margin-left: 8px; }
+        .top-bar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .top-bar .actions button { border: none; background: none; padding: 6px 12px; font-size: 14px; cursor: pointer; border-radius: 0; transition: background 0.3s; }
+        .top-bar .actions button:hover { background: #f0f0f0; }
+        .top-bar .actions .logout { color: #d32f2f; }
+        .content { flex: 1; padding: 20px; max-width: 800px; margin: 0 auto; width: 100%; }
+        .card { background: white; padding: 24px; border: 1px solid #eee; margin-bottom: 16px; }
+        .card h2 { font-size: 18px; margin-bottom: 12px; }
+        .card .highlight { background: #fff8e1; padding: 12px 16px; border-left: 3px solid #f5a623; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .card .highlight .rank-badge { font-size: 28px; font-weight: 700; }
+        .card .highlight .score-info { font-size: 14px; color: #666; }
+        .btn { padding: 8px 24px; border: none; background: #1a1a1a; color: white; cursor: pointer; border-radius: 0; font-size: 14px; }
+        .btn:hover { background: #333; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-success { background: #2e7d32; }
+        .btn-success:hover { background: #1b5e20; }
+        .btn-primary { background: #1565c0; }
+        .btn-primary:hover { background: #0d47a1; }
+        .rank-list { list-style: none; }
+        .rank-list li { padding: 8px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+        .rank-list li:last-child { border-bottom: none; }
+        .rank-list .rank-num { font-weight: 600; color: #999; width: 30px; }
+        .rank-list .rank-name { flex: 1; margin-left: 8px; }
+        .rank-list .rank-score { font-weight: 600; }
+        .rank-list .my-rank { background: #fff8e1; }
+        .rank-color-gold { color: #f5a623; }
+        .rank-color-diamond { color: #4fc3f7; }
+        .rank-color-wood { color: #8d6e63; }
+        .rank-color-stone { color: #9e9e9e; }
+        .rank-color-coal { color: #424242; }
+        .rank-color-iron { color: #78909c; }
+        .rank-color-netherite { color: #6d4c41; }
+        .rank-color-love { color: #e91e63; }
+        .rank-next { font-size: 13px; color: #666; margin-top: 4px; }
+        .rank-days { font-size: 13px; color: #999; }
+        .inner-box { text-align: center; max-width: 500px; margin: 0 auto; padding: 40px 20px; }
+        .inner-box .icon { font-size: 64px; display: block; margin-bottom: 16px; }
+        .inner-box h2 { font-size: 24px; color: #1a1a1a; margin-bottom: 12px; }
+        .inner-box p { font-size: 16px; color: #999; line-height: 1.8; }
+        .loading { text-align: center; color: #999; padding: 40px 0; }
+        .error-msg { color: #d32f2f; text-align: center; padding: 20px 0; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .modal-box { background: white; padding: 24px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-box h2 { text-align: center; margin-bottom: 12px; }
+        .modal-box .close-btn { display: block; margin: 12px auto 0; padding: 8px 32px; border: none; background: #1a1a1a; color: white; cursor: pointer; border-radius: 0; }
+        .modal-box .btn { margin: 4px; }
+        .flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+        .poem-item, .unit-item { padding: 8px 12px; background: #f5f5f5; cursor: pointer; font-size: 14px; text-align: center; border: 1px solid #eee; }
+        .poem-item:hover, .unit-item:hover { background: #e8e8e8; }
+        .poem-item.selected, .unit-item.selected { background: #fff8e1; border-left: 3px solid #f5a623; }
+        .checkin-done { color: #2e7d32; font-weight: 600; }
+        .checkin-pending { color: #999; }
+        .badge { display: inline-block; padding: 2px 10px; font-size: 12px; border-radius: 0; }
+        .badge-gold { background: #f5a623; color: #fff; }
+        .badge-diamond { background: #4fc3f7; color: #fff; }
+        .badge-wood { background: #8d6e63; color: #fff; }
+        .badge-stone { background: #9e9e9e; color: #fff; }
+        .badge-coal { background: #424242; color: #fff; }
+        .badge-iron { background: #78909c; color: #fff; }
+        .badge-netherite { background: #6d4c41; color: #fff; }
+        .badge-love { background: #e91e63; color: #fff; }
+        .tab-bar { display: flex; border-bottom: 1px solid #e0e0e0; background: white; margin-bottom: 12px; }
+        .tab { padding: 10px 16px; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; color: #666; background: none; border: none; }
+        .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 600; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="title"><a href="/index">← 返回</a> 📖 回忆录 <span>🏆 排位赛</span></div>
+        <div class="actions">
+            <button class="logout" onclick="window.location.href='/logout'">退出登录</button>
+        </div>
+    </div>
+    <div class="content" id="app">
+        <div class="loading" id="loading">加载中...</div>
+        <div id="mainContent" style="display:none;">
+            <!-- 我的段位 -->
+            <div class="card">
+                <h2>🏅 我的段位</h2>
+                <div class="highlight">
+                    <div>
+                        <span class="rank-badge" id="myRank">木头</span>
+                        <span style="font-size:14px;color:#666;margin-left:12px;" id="myScore">0 摩拉</span>
+                    </div>
+                    <div>
+                        <span class="rank-days" id="myDays">打卡 0 天</span>
+                        <button class="btn btn-success" id="checkinBtn" onclick="openCheckinModal()">📖 打卡</button>
+                    </div>
+                </div>
+                <div class="rank-next" id="nextRank">下一段位：石头（需要 100 摩拉）</div>
+                <div style="margin-top:8px;font-size:13px;color:#999;">📊 排名：#<span id="myRankNum">-</span></div>
+            </div>
+
+            <!-- 选项卡 -->
+            <div class="tab-bar">
+                <button class="tab active" data-tab="rank" onclick="switchTab('rank')">📊 排行榜</button>
+                <button class="tab" data-tab="chinese" onclick="switchTab('chinese')">📖 语文</button>
+                <button class="tab" data-tab="english" onclick="switchTab('english')">🔤 英语</button>
+            </div>
+
+            <!-- 排行榜 -->
+            <div id="tab-rank" class="tab-content active">
+                <div class="card">
+                    <h2>📊 排行榜</h2>
+                    <ul class="rank-list" id="rankList">
+                        <li style="color:#999;padding:12px 0;text-align:center;">加载中...</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h2>⏰ 下次结算</h2>
+                    <p style="font-size:14px;color:#666;" id="nextSettle">计算中...</p>
+                    <p style="font-size:13px;color:#999;margin-top:4px;">前5名晋级下一段位，后5名降级</p>
+                </div>
+            </div>
+
+            <!-- 语文打卡 -->
+            <div id="tab-chinese" class="tab-content">
+                <div class="card">
+                    <h2>📖 语文打卡</h2>
+                    <p style="font-size:13px;color:#999;margin-bottom:8px;">选择一篇古诗文打卡，每天限 1 次，+10 摩拉</p>
+                    <div id="chineseList" class="grid-2"><p style="color:#999;">加载中...</p></div>
+                    <div id="chineseStatus" style="margin-top:8px;font-size:13px;color:#999;">今日已打卡：<span id="chineseDone">0</span>/1</div>
+                </div>
+            </div>
+
+            <!-- 英语打卡 -->
+            <div id="tab-english" class="tab-content">
+                <div class="card">
+                    <h2>🔤 英语打卡</h2>
+                    <p style="font-size:13px;color:#999;margin-bottom:8px;">选择一个单元打卡，每天限 1 次，+10 摩拉</p>
+                    <div id="englishList" class="grid-2"><p style="color:#999;">加载中...</p></div>
+                    <div id="englishStatus" style="margin-top:8px;font-size:13px;color:#999;">今日已打卡：<span id="englishDone">0</span>/1</div>
+                </div>
+            </div>
+        </div>
+        <div class="error-msg" id="errorMsg" style="display:none;"></div>
+    </div>
+
+    <script>
+        var username = "{{ username }}";
+        var role = "{{ role }}";
+        var accessDenied = {{ access_denied|lower }};
+
+        // ========== 段位配置 ==========
+        var RANK_TIERS = ['木头', '石头', '煤炭', '铁块', '黄金', '钻石', '下界合金', '爱上雷神'];
+        var RANK_THRESHOLDS = [0, 100, 300, 600, 1000, 1500, 2200, 3000];
+        var RANK_COLORS = {
+            '木头': 'rank-color-wood',
+            '石头': 'rank-color-stone',
+            '煤炭': 'rank-color-coal',
+            '铁块': 'rank-color-iron',
+            '黄金': 'rank-color-gold',
+            '钻石': 'rank-color-diamond',
+            '下界合金': 'rank-color-netherite',
+            '爱上雷神': 'rank-color-love'
+        };
+        var RANK_BADGES = {
+            '木头': 'badge-wood',
+            '石头': 'badge-stone',
+            '煤炭': 'badge-coal',
+            '铁块': 'badge-iron',
+            '黄金': 'badge-gold',
+            '钻石': 'badge-diamond',
+            '下界合金': 'badge-netherite',
+            '爱上雷神': 'badge-love'
+        };
+        var RANK_ICONS = {
+            '木头': '🪵',
+            '石头': '🪨',
+            '煤炭': '⚫',
+            '铁块': '🔩',
+            '黄金': '🥇',
+            '钻石': '💎',
+            '下界合金': '🔥',
+            '爱上雷神': '⚡'
+        };
+
+        var chinesePoems = [
+            '观沧海 / 曹操', '次北固山下 / 王湾', '闻王昌龄左迁龙标遥有此寄 / 李白',
+            '天净沙·秋思 / 马致远', '咏雪 / 刘义庆', '陈太丘与友期行 / 刘义庆',
+            '峨眉山月歌 / 李白', '江南逢李龟年 / 杜甫', '行军九日思长安故园 / 岑参',
+            '夜上受降城闻笛 / 李益', '诫子书 / 诸葛亮', '春 / 朱自清'
+        ];
+        var englishUnits = [
+            'Starter Unit 1', 'Starter Unit 2', 'Starter Unit 3',
+            'Unit 1', 'Unit 2', 'Unit 3', 'Unit 4', 'Unit 5', 'Unit 6', 'Unit 7'
+        ];
+
+        // ========== 初始化 ==========
+        if (accessDenied) {
+            document.getElementById('app').innerHTML = '<div class="inner-box"><span class="icon">🚀</span><h2>敬请期待</h2><p>该功能正在开发中，即将上线！</p><a href="/index" class="btn">← 返回主页</a></div>';
+        } else {
+            loadRankData();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+            document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+            document.querySelector('.tab[data-tab="' + tab + '"]').classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+        }
+
+        function loadRankData() {
+            document.getElementById('loading').style.display = 'block';
+            fetch('/api/rank/get')
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    document.getElementById('loading').style.display = 'none';
+                    if (!data.success) {
+                        document.getElementById('errorMsg').textContent = data.msg || '加载失败';
+                        document.getElementById('errorMsg').style.display = 'block';
+                        return;
+                    }
+                    document.getElementById('mainContent').style.display = 'block';
+                    updateUser(data.user);
+                    updateRankList(data.rank_list);
+                    updateSettle();
+                    renderChinese(data.chinese_status || {});
+                    renderEnglish(data.english_status || {});
+                })
+                .catch(function() {
+                    document.getElementById('loading').textContent = '加载失败，请刷新重试';
+                });
+        }
+
+        function updateUser(user) {
+            var mora = user.mora || 0;
+            var rank = getRankByMora(mora);
+            var el = document.getElementById('myRank');
+            el.textContent = RANK_ICONS[rank] + ' ' + rank;
+            el.className = 'rank-badge ' + (RANK_COLORS[rank] || '');
+            document.getElementById('myScore').textContent = mora + ' 摩拉';
+            document.getElementById('myDays').textContent = '打卡 ' + (user.days || 0) + ' 天';
+            document.getElementById('myRankNum').textContent = user.rank_num || '-';
+
+            var idx = RANK_TIERS.indexOf(rank);
+            if (idx < RANK_TIERS.length - 1) {
+                var next = RANK_TIERS[idx + 1];
+                var threshold = RANK_THRESHOLDS[idx + 1];
+                document.getElementById('nextRank').textContent = '下一段位：' + next + '（需要 ' + threshold + ' 摩拉）';
+            } else {
+                document.getElementById('nextRank').textContent = '🏆 已达成最高段位！';
+            }
+        }
+
+        function getRankByMora(mora) {
+            for (var i = RANK_TIERS.length - 1; i >= 0; i--) {
+                if (mora >= RANK_THRESHOLDS[i]) return RANK_TIERS[i];
+            }
+            return '木头';
+        }
+
+        function updateRankList(list) {
+            var container = document.getElementById('rankList');
+            if (!list || list.length === 0) {
+                container.innerHTML = '<li style="color:#999;padding:12px 0;text-align:center;">暂无排名</li>';
+                return;
+            }
+            var html = '';
+            list.forEach(function(item, idx) {
+                var medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '#' + (idx + 1);
+                var rank = getRankByMora(item.mora);
+                var colorClass = RANK_COLORS[rank] || '';
+                var isMe = item.username === username;
+                html += '<li class="' + (isMe ? 'my-rank' : '') + '">' +
+                    '<span class="rank-num">' + medal + '</span>' +
+                    '<span class="rank-name">' + item.username + '</span>' +
+                    '<span class="rank-score ' + colorClass + '">' + RANK_ICONS[rank] + ' ' + rank + ' ' + item.mora + '摩拉</span>' +
+                    '</li>';
+            });
+            container.innerHTML = html;
+        }
+
+        function updateSettle() {
+            var now = new Date();
+            var start = new Date(now);
+            start.setHours(0, 0, 0, 0);
+            var daysSince = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+            var nextSettle = new Date(start);
+            nextSettle.setDate(start.getDate() + Math.ceil((daysSince + 1) / 3) * 3);
+            var diff = nextSettle - now;
+            var hours = Math.floor(diff / (1000 * 60 * 60));
+            var mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            document.getElementById('nextSettle').textContent = hours + ' 小时 ' + mins + ' 分钟后结算';
+        }
+
+        function renderChinese(status) {
+            var container = document.getElementById('chineseList');
+            var done = status.done || false;
+            var today = status.today || false;
+            document.getElementById('chineseDone').textContent = today ? 1 : 0;
+            var html = '';
+            chinesePoems.forEach(function(p) {
+                var isDone = today && done;
+                html += '<div class="poem-item' + (isDone ? ' selected' : '') + '">' +
+                    p + (isDone ? ' ✅' : '') +
+                    '</div>';
+            });
+            container.innerHTML = html;
+            // 点击打卡
+            container.querySelectorAll('.poem-item').forEach(function(el, idx) {
+                el.onclick = function() {
+                    if (today) { alert('今天已经打过卡了'); return; }
+                    if (confirm('确定打卡 "' + chinesePoems[idx] + '" 吗？')) {
+                        doCheckin('chinese', chinesePoems[idx]);
+                    }
+                };
+            });
+        }
+
+        function renderEnglish(status) {
+            var container = document.getElementById('englishList');
+            var done = status.done || false;
+            var today = status.today || false;
+            document.getElementById('englishDone').textContent = today ? 1 : 0;
+            var html = '';
+            englishUnits.forEach(function(u) {
+                var isDone = today && done;
+                html += '<div class="unit-item' + (isDone ? ' selected' : '') + '">' +
+                    u + (isDone ? ' ✅' : '') +
+                    '</div>';
+            });
+            container.innerHTML = html;
+            container.querySelectorAll('.unit-item').forEach(function(el, idx) {
+                el.onclick = function() {
+                    if (today) { alert('今天已经打过卡了'); return; }
+                    if (confirm('确定打卡 "' + englishUnits[idx] + '" 吗？')) {
+                        doCheckin('english', englishUnits[idx]);
+                    }
+                };
+            });
+        }
+
+        function doCheckin(type, name) {
+            var btn = document.getElementById('checkinBtn');
+            btn.disabled = true;
+            btn.textContent = '打卡中...';
+            fetch('/api/rank/checkin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: type, name: name })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                alert(data.msg);
+                if (data.success) {
+                    loadRankData();
+                }
+                btn.disabled = false;
+                btn.textContent = '📖 打卡';
+            })
+            .catch(function() {
+                alert('打卡失败');
+                btn.disabled = false;
+                btn.textContent = '📖 打卡';
+            });
+        }
+
+        function openCheckinModal() {
+            // 切换选项卡到语文或英语
+            switchTab('chinese');
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!accessDenied) {
+                setInterval(updateSettle, 60000);
+            }
+        });
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

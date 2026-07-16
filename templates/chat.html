@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊一聊 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar {
+            background: white;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            flex-shrink: 0;
+            gap: 6px;
+        }
+
+        .top-bar .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+            letter-spacing: 1px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .top-bar .title a {
+            text-decoration: none;
+            color: #1a1a1a;
+        }
+
+        .top-bar .title span {
+            font-size: 13px;
+            font-weight: 400;
+            color: #999;
+            margin-left: 8px;
+        }
+
+        .top-bar .actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .top-bar .actions button {
+            border: none;
+            background: none;
+            padding: 6px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 0;
+            transition: background 0.3s;
+        }
+
+        .top-bar .actions button:hover {
+            background: #f0f0f0;
+        }
+
+        .top-bar .actions .logout {
+            color: #d32f2f;
+        }
+                }
+         .top-bar .actions button:hover { background: #f0f0f0; }
+         .top-bar .actions .logout { color: #d32f2f; }
+         .top-bar .actions .online { font-size: 13px; color: #666; }
+
+        .content { flex: 1; padding: 20px; max-width: 800px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; }
+        .chat-container { background: white; border: 1px solid #eee; display: flex; flex-direction: column; height: 100%; min-height: 400px; position: relative; }
+        .announcement-bar { background: #fff3cd; padding: 10px 16px; border-bottom: 1px solid #ffeeba; font-size: 14px; color: #856404; flex-shrink: 0; display: none; }
+        .chat-messages { flex: 1; padding: 16px 20px; overflow-y: auto; max-height: 500px; min-height: 300px; }
+        .chat-msg { margin-bottom: 8px; font-size: 14px; padding: 4px 8px; border-bottom: 1px solid #f5f5f5; position: relative; }
+        .chat-msg .sender { font-weight: 600; margin-right: 6px; }
+        .chat-msg .sender.super_admin { color: #d32f2f; }
+        .chat-msg .sender.admin { color: #d32f2f; }
+        .chat-msg .sender.teacher { color: #1565c0; }
+        .chat-msg .sender.student { color: #2e7d32; }
+        .chat-msg .sender.system { color: #856404; }
+        .chat-msg .time { font-size: 11px; color: #999; margin-left: 8px; }
+        .chat-msg .content { color: #333; word-break: break-word; }
+        .chat-msg .recalled { color: #999; font-style: italic; }
+        .chat-msg .reply-to { font-size: 12px; color: #666; background: #f5f5f5; padding: 2px 8px; border-radius: 0; margin-bottom: 2px; display: inline-block; }
+        .chat-msg .file-link { color: #1a0dab; text-decoration: underline; cursor: pointer; }
+        .msg-actions { display: none; margin-left: 12px; font-size: 12px; }
+        .msg-actions button { border: none; background: none; cursor: pointer; color: #666; padding: 0 4px; font-size: 12px; }
+        .msg-actions button:hover { color: #1a1a1a; }
+        .chat-msg:hover .msg-actions { display: inline-block; }
+
+        .chat-input-area { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid #eee; background: #fafafa; flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+        .chat-input-area input { flex: 1; padding: 8px 12px; border: 1px solid #ddd; border-radius: 0; font-size: 14px; min-width: 120px; }
+        .chat-input-area input:focus { border-color: #1a1a1a; outline: none; }
+        .chat-input-area button { padding: 8px 20px; border: none; background: #1a1a1a; color: white; cursor: pointer; border-radius: 0; font-size: 14px; }
+        .chat-input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .chat-input-area input:disabled { background: #f0f0f0; color: #999; }
+        .banned-msg { color: #d32f2f; font-size: 13px; width: 100%; text-align: center; display: none; }
+        .admin-msg { color: #d32f2f; font-size: 13px; width: 100%; text-align: center; display: none; }
+        .limit-info { font-size: 12px; color: #999; }
+        .chat-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px 16px; background: #f9f9f9; border-top: 1px solid #eee; flex-shrink: 0; }
+        .chat-tools button { padding: 4px 12px; border: 1px solid #ddd; background: white; cursor: pointer; font-size: 12px; border-radius: 0; }
+        .chat-tools button:hover { background: #f0f0f0; }
+        .chat-tools input[type="file"] { font-size: 12px; }
+        .admin-actions { display: none; padding: 8px 16px; border-top: 1px solid #eee; background: #f9f9f9; flex-shrink: 0; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .admin-actions input { padding: 4px 8px; border: 1px solid #ddd; font-size: 13px; }
+        .admin-actions button { padding: 4px 12px; border: 1px solid #ddd; background: white; cursor: pointer; font-size: 12px; }
+        .admin-actions button:hover { background: #f0f0f0; }
+        .admin-actions .status { font-size: 12px; color: #999; }
+        .announce-input { display: flex; gap: 8px; padding: 8px 16px; border-top: 1px solid #eee; background: #f9f9f9; flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+        .announce-input input { flex: 1; padding: 6px 10px; border: 1px solid #ddd; font-size: 13px; min-width: 150px; }
+        .announce-input button { padding: 6px 16px; border: none; background: #1a1a1a; color: white; cursor: pointer; font-size: 13px; border-radius: 0; }
+        .red-dot { display: inline-block; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%; margin-left: 4px; }
+        .no-messages { color: #999; text-align: center; padding: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="title" onclick="showEasterEgg()">
+            <a href="/index">← 返回</a>
+            📖 回忆录
+            <span>💬 聊一聊</span>
+        </div>
+        <div class="actions">
+            <span class="online" id="onlineInfo">在线：1人</span>
+            <button class="logout" onclick="window.location.href='/logout'">退出登录</button>
+        </div>
+    </div>
+    <div class="content">
+        <div class="chat-container">
+            <div class="announcement-bar" id="announcementBar"></div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-tools">
+                <button onclick="showAnnounceInput()">📢 发布公告</button>
+                <input type="file" id="chatFileInput" style="display:none;" onchange="uploadChatFile(this)">
+                <button onclick="document.getElementById('chatFileInput').click()">📎 上传文件（≤1MB）</button>
+                <span style="font-size:12px;color:#999;">@用户名 可提及</span>
+            </div>
+            <div class="announce-input" id="announceInput" style="display:none;">
+                <input type="text" id="announceContent" placeholder="输入公告内容...">
+                <button onclick="postAnnouncement()">发布</button>
+                <button onclick="document.getElementById('announceInput').style.display='none'">取消</button>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="输入消息..." maxlength="500">
+                <button id="sendBtn" onclick="sendMessage()">发送</button>
+                <span class="limit-info" id="limitInfo">剩余 5 条/秒</span>
+                <span class="banned-msg" id="bannedMsg">⛔ 你已被禁言</span>
+                <span class="admin-msg" id="adminMsg">⚠️ 管理员无法发言</span>
+            </div>
+            <div class="admin-actions" id="adminActions">
+                <input type="text" id="banInput" placeholder="用户名">
+                <button onclick="banUser()">禁言</button>
+                <button onclick="unbanUser()">解除禁言</button>
+                <button onclick="setGroupAdmin('add')">设为群管</button>
+                <button onclick="setGroupAdmin('remove')">取消群管</button>
+                <span class="status" id="adminStatus"></span>
+            </div>
+        </div>
+    </div>
+    <script>
+        function showBanner(message, type) {
+    var banner = document.getElementById('bannerNotification');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'bannerNotification';
+        banner.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 24px;border-radius:0;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:opacity 0.3s;display:none;max-width:90%;';
+        document.body.appendChild(banner);
+    }
+    var colors = {
+        'info': '#2196f3',
+        'success': '#4caf50',
+        'warning': '#ff9800',
+        'error': '#f44336'
+    };
+    banner.style.background = colors[type] || colors.info;
+    banner.style.color = '#fff';
+    banner.textContent = message;
+    banner.style.display = 'block';
+    clearTimeout(banner._timeout);
+    banner._timeout = setTimeout(function() {
+        banner.style.display = 'none';
+    }, 4000);
+}
+        // ========== 用户信息 ==========
+        const username = "{{ username }}";
+        const role = "{{ role }}";
+        let msgCount = 0;
+        let lastSendTime = 0;
+        let lastMsgCount = 0;
+        let hasNewMsg = false;
+
+        // ========== 显示管理员操作区 ==========
+        if (role === 'super_admin' || role === 'admin' || role === 'teacher') {
+            document.getElementById('adminActions').style.display = 'flex';
+        }
+
+        // ========== 加载消息 ==========
+function loadMessages() {
+    var container = document.getElementById('chatMessages');
+    var scrollPos = container.scrollTop;           // 记住当前滚动位置
+    var isAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 10;
+
+    fetch('/api/chat/get')
+        .then(function(res) { return res.json(); })
+        .then(function(messages) {
+            renderMessages(messages);
+            // 只有用户在底部时才滚动到底部，否则恢复滚动位置
+            if (isAtBottom) {
+                container.scrollTop = container.scrollHeight;
+            } else {
+                container.scrollTop = scrollPos;
+            }
+            checkAnnouncement(messages);
+        })
+        .catch(function() { console.log('加载消息失败'); });
+}
+//==============================================================================================//
+function renderMessages(messages) {
+    var container = document.getElementById('chatMessages');
+    container.innerHTML = '';
+    if (!messages || messages.length === 0) {
+        container.innerHTML = '<div class="no-messages">暂无消息</div>';
+        return;
+    }
+    messages.forEach(function(msg, index) {
+        var div = document.createElement('div');
+        div.className = 'chat-msg';
+
+        var senderClass = msg.role || 'student';
+        var isRecalled = msg.is_recalled || false;
+        var isAnnouncement = msg.is_announcement || false;
+        var isMine = msg.username === username;
+        var canRecall = isMine && !isRecalled && (Date.now() / 1000 - (msg.timestamp || 0) < 120);
+        var canDelete = (role === 'super_admin' || role === 'admin') && msg.username !== '聂子恒';
+        var isSystem = msg.sender === '系统' || msg.sender === '📢 公告';
+
+        var displayName = msg.sender;
+
+        // 回复引用
+        var replyHtml = '';
+        if (msg.reply_to) {
+            replyHtml = '<div class="reply-to">↩️ 回复：' + msg.reply_to + '</div>';
+        }
+
+        // @ 提及高亮
+        var contentHtml = msg.content;
+        if (msg.at_users && msg.at_users.indexOf(username) !== -1) {
+            contentHtml = '<span style="background:#fff3cd;padding:0 4px;">' + msg.content + '</span>';
+        }
+
+        // 文件链接
+        if (msg.file_url) {
+            contentHtml = '<a href="' + msg.file_url + '" target="_blank" class="file-link">📎 ' + (msg.file_name || '下载文件') + '</a>';
+        }
+
+        // 发送者点击事件
+        var senderClick = '';
+        if (msg.username && msg.username !== 'system') {
+            senderClick = 'onclick="startPrivateChat(\'' + msg.username + '\')" style="cursor:pointer;"';
+        }
+
+        div.innerHTML = replyHtml +
+            '<span class="sender ' + (isSystem ? 'system' : senderClass) + '" ' + senderClick + '>' + displayName + '</span>' +
+            '<span class="time">' + msg.time + '</span>' +
+            '<span class="content ' + (isRecalled ? 'recalled' : '') + '">' + (isRecalled ? '（已撤回）' : contentHtml) + '</span>' +
+            '<span class="msg-actions">' +
+            (canRecall ? '<button onclick="recallMessage(' + index + ')">撤回</button>' : '') +
+            (!isRecalled ? '<button onclick="replyMessage(\'' + msg.sender + '\', \'' + msg.content.substring(0, 20) + '\')">引用</button>' : '') +
+            (!isRecalled ? '<button onclick="atUser(\'' + msg.username + '\')">@</button>' : '') +
+            (canDelete ? '<button onclick="deleteMessage(' + index + ')">删除</button>' : '') +
+            '</span>';
+        container.appendChild(div);
+    });
+//加载新消息时不会滚动到底部
+//用户自己滚动查看，不会被打断
+//发送消息后也不会滚动
+}
+
+//=========================================================================================================================================
+        // ========== 检查公告 ==========
+        function checkAnnouncement(messages) {
+            const bar = document.getElementById('announcementBar');
+            const announcements = messages.filter(m => m.is_announcement);
+            if (announcements.length > 0) {
+                const last = announcements[announcements.length - 1];
+                bar.textContent = `📢 ${last.content}`;
+                bar.style.display = 'block';
+            } else {
+                bar.style.display = 'none';
+            }
+        }
+
+        // ========== 发送消息 ==========
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            let text = input.value.trim();
+            if (!text) return;
+            if (role === 'admin') { alert('⚠️ 管理员无法发言'); return; }
+
+            const now = Date.now();
+            if (now - lastSendTime > 1000) { msgCount = 0; lastSendTime = now; }
+            if (msgCount >= 5) { alert('⏳ 发送太频繁（每秒最多5条）'); return; }
+
+            // 检测 @ 用户
+            const atMatches = text.match(/@(\S+)/g);
+            let atUsers = [];
+            if (atMatches) {
+                atUsers = atMatches.map(m => m.substring(1));
+                // 移除 @ 标记，保留消息内容
+                atUsers.forEach(u => { text = text.replace(`@${u}`, '').trim(); });
+            }
+
+            fetch('/api/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    content: text,
+                    at_users: atUsers,
+                    reply_to: window._replyTo || null
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    input.value = '';
+                    msgCount++;
+                    window._replyTo = null;
+                    loadMessages();
+                } else {
+                    alert('❌ ' + data.msg);
+                }
+            })
+            .catch(() => alert('发送失败'));
+        }
+
+        // ========== 撤回消息 ==========
+        function recallMessage(index) {
+            if (!confirm('确定要撤回这条消息吗？')) return;
+            fetch('/api/chat/recall', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ index: index })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) { loadMessages(); }
+                else { alert('❌ ' + data.msg); }
+            });
+        }
+
+        // ========== 删除消息 ==========
+        function deleteMessage(index) {
+            if (!confirm('确定要删除这条消息吗？')) return;
+            fetch('/api/chat/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ index: index })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) { loadMessages(); }
+                else { alert('❌ ' + data.msg); }
+            });
+        }
+
+        // ========== 引用回复 ==========
+        function replyMessage(sender, content) {
+            window._replyTo = `${sender}: ${content}`;
+            document.getElementById('chatInput').placeholder = `回复 ${sender}...`;
+            document.getElementById('chatInput').focus();
+        }
+
+        // ========== @ 提及 ==========
+        function atUser(name) {
+            const input = document.getElementById('chatInput');
+            input.value = input.value + `@${name} `;
+            input.focus();
+        }
+
+        // ========== 禁言 ==========
+        function banUser() {
+            const target = document.getElementById('banInput').value.trim();
+            if (!target) { alert('请输入用户名'); return; }
+            fetch('/api/chat/ban', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: target })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('adminStatus').textContent = data.msg;
+                if (data.success) { document.getElementById('banInput').value = ''; loadMessages(); }
+            });
+        }
+
+        function unbanUser() {
+            const target = document.getElementById('banInput').value.trim();
+            if (!target) { alert('请输入用户名'); return; }
+            fetch('/api/chat/unban', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: target })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('adminStatus').textContent = data.msg;
+                if (data.success) { document.getElementById('banInput').value = ''; loadMessages(); }
+            });
+        }
+
+        // ========== 群管理员设置 ==========
+        function setGroupAdmin(action) {
+            const target = document.getElementById('banInput').value.trim();
+            if (!target) { alert('请输入用户名'); return; }
+            fetch('/api/chat/set_admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: target, action: action })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('adminStatus').textContent = data.msg;
+                if (data.success) { document.getElementById('banInput').value = ''; loadMessages(); }
+            });
+        }
+
+        // ========== 公告 ==========
+        function showAnnounceInput() {
+            const el = document.getElementById('announceInput');
+            el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        function postAnnouncement() {
+            const content = document.getElementById('announceContent').value.trim();
+            if (!content) { alert('请输入公告内容'); return; }
+            fetch('/api/chat/announce', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: content })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.msg);
+                if (data.success) {
+                    document.getElementById('announceContent').value = '';
+                    document.getElementById('announceInput').style.display = 'none';
+                    loadMessages();
+                }
+            });
+        }
+
+        // ========== 上传文件 ==========
+        function uploadChatFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            if (file.size > 1024 * 1024) {
+                alert('文件不能超过 1MB');
+                input.value = '';
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', file);
+            fetch('/api/chat/upload_file', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.msg);
+                if (data.success) { loadMessages(); }
+                input.value = '';
+            });
+        }
+
+        // ========== 在线人数 ==========
+        function updateOnline() {
+            fetch('/api/chat/online')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('onlineInfo').textContent = `在线：${data.count}人`;
+                })
+                .catch(() => {});
+        }
+
+        // ========== 彩蛋 ==========
+        function showEasterEgg() {
+            const html = `
+                <div id="easter-egg-overlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;justify-content:center;align-items:center;z-index:9999;">
+                    <div style="background:white;padding:40px 50px;border-radius:0;max-width:420px;width:90%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                        <h2 style="font-size:20px;margin-bottom:20px;">📖 此网站制作人：Nie Ziheng</h2>
+                        <div style="margin-bottom:12px;font-size:15px;color:#1a0dab;text-decoration:underline;cursor:pointer;" onclick="copyText('nzhminecraft@outlook.com')">📧 休闲邮箱：nzhminecraft@outlook.com</div>
+                        <div style="margin-bottom:12px;font-size:15px;color:#1a0dab;text-decoration:underline;cursor:pointer;" onclick="copyText('nzhminecraft@qq.com')">📧 工作邮箱：nzhminecraft@qq.com</div>
+                        <div style="margin-bottom:24px;font-size:15px;color:#1a0dab;text-decoration:underline;cursor:pointer;" onclick="copyText('13320815030')">📱 手机号：13320815030</div>
+                        <div style="display:flex;justify-content:center;gap:20px;">
+                            <button onclick="window.open('https://ys.mihoyo.com/cloud/#/','_blank')" style="padding:8px 28px;border-radius:0;border:1px solid #1a1a1a;background:#1a1a1a;color:#fff;cursor:pointer;font-size:15px;">ysnb！</button>
+                            <button onclick="closeEasterEgg()" style="padding:8px 28px;border-radius:0;border:1px solid #ccc;background:#f5f5f5;color:#333;cursor:pointer;font-size:15px;">返回</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', html);
+        }
+
+        function closeEasterEgg() {
+            const overlay = document.getElementById('easter-egg-overlay');
+            if (overlay) overlay.remove();
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ 已复制！');
+            }).catch(() => {
+                const input = document.createElement('input');
+                input.value = text;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                alert('✅ 已复制！');
+            });
+        }
+
+        // ========== 限制信息更新 ==========
+        function updateLimitInfo() {
+            const now = Date.now();
+            if (now - lastSendTime > 1000) {
+                document.getElementById('limitInfo').textContent = '剩余 5 条/秒';
+            } else {
+                document.getElementById('limitInfo').textContent = `剩余 ${Math.max(0, 5 - msgCount)} 条/秒`;
+            }
+        }
+
+        // ========== 按回车发送 ==========
+        document.getElementById('chatInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // ========== 清除红点（用户交互时） ==========
+        document.addEventListener('click', function() {
+            if (hasNewMsg) {
+                hasNewMsg = false;
+                document.title = '💬 聊一聊 - 回忆录';
+            }
+        });
+
+        // ========== 页面初始化 ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMessages();
+            updateOnline();
+            setInterval(loadMessages, 3000);
+            setInterval(updateOnline, 30000);
+            setInterval(updateLimitInfo, 1000);
+
+            // 检查禁言状态
+            if (role === 'admin') {
+                document.getElementById('adminMsg').style.display = 'block';
+                document.getElementById('chatInput').disabled = true;
+                document.getElementById('sendBtn').disabled = true;
+            }
+        });
+    </script>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<script>
+    function validateRegisterForm() {
+        var name = document.getElementById('student_name').value.trim();
+        var studentId = document.getElementById('student_id').value.trim();
+        var inviteCode = document.getElementById('invite_code').value.trim();
+        var phone = document.getElementById('phone').value.trim();
+        var birthday = document.getElementById('birthday').value.trim();
+        var password = document.getElementById('password').value;
+        var confirmPwd = document.getElementById('confirm_password').value;
+
+        // 清除所有错误状态
+        document.querySelectorAll('.input-error').forEach(function(el) {
+            el.classList.remove('input-error');
+        });
+        document.querySelectorAll('.error-hint').forEach(function(el) {
+            el.style.display = 'none';
+        });
+
+        var hasError = false;
+
+        if (!/^[\u4e00-\u9fa5]{2,10}$/.test(name)) {
+            document.getElementById('student_name').classList.add('input-error');
+            document.getElementById('student_name_error').style.display = 'block';
+            hasError = true;
+        }
+
+        if (!/^\d{6,12}$/.test(studentId)) {
+            document.getElementById('student_id').classList.add('input-error');
+            document.getElementById('student_id_error').style.display = 'block';
+            hasError = true;
+        }
+
+        if (!inviteCode) {
+            document.getElementById('invite_code').classList.add('input-error');
+            document.getElementById('invite_code_error').textContent = '邀请码不能为空';
+            document.getElementById('invite_code_error').style.display = 'block';
+            hasError = true;
+        }
+
+        if (!/^\d{11}$/.test(phone)) {
+            document.getElementById('phone').classList.add('input-error');
+            document.getElementById('phone_error').style.display = 'block';
+            hasError = true;
+        }
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
+            document.getElementById('birthday').classList.add('input-error');
+            document.getElementById('birthday_error').style.display = 'block';
+            hasError = true;
+        }
+
+        if (password.length < 6) {
+            document.getElementById('password').classList.add('input-error');
+            document.getElementById('password_error').style.display = 'block';
+            hasError = true;
+        }
+
+        if (password !== confirmPwd) {
+            document.getElementById('confirm_password').classList.add('input-error');
+            document.getElementById('confirm_password_error').style.display = 'block';
+            hasError = true;
+        }
+
+        if (hasError) {
+            return false;
+        }
+
+        return true;
+    }
+</script>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新用户注册 - 回忆录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { min-height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(145deg, #e8ecf1 0%, #d5dce6 50%, #c5cdd8 100%); font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+        .register-box { background: rgba(255,255,255,0.75); backdrop-filter: blur(10px); padding: 48px 40px 40px; width: 400px; border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 8px 32px rgba(0,0,0,0.08); }
+        .register-box h1 { text-align: center; font-size: 24px; font-weight: 600; color: #1a1a1a; margin-bottom: 20px; letter-spacing: 2px; }
+        .register-box input { width: 100%; padding: 8px 0; margin: 6px 0; border: none; border-bottom: 1px solid #ccc; background: transparent; font-size: 14px; outline: none; transition: border-color 0.3s; }
+        .register-box input:focus { border-bottom-color: #1a1a1a; }
+        .btn-enter { width: 100%; padding: 10px 0; margin-top: 20px; border-radius: 0; background: #1a1a1a; color: #fff; border: none; font-size: 16px; letter-spacing: 4px; cursor: pointer; }
+        .btn-enter:hover { background: #333; }
+        .error { color: #d32f2f; font-size: 13px; text-align: center; margin-top: 10px; }
+        .tip { text-align: center; font-size: 12px; color: #999; margin-top: 16px; }
+        .back-link { text-align: center; margin-top: 12px; }
+        .back-link a { color: #1a1a1a; font-size: 13px; text-decoration: underline; cursor: pointer; }
+        .birthday-note { font-size: 12px; color: #d32f2f; margin-top: 4px; }
+        /*=====================================================================*/
+        .input-error {
+            border-bottom: 2px solid #d32f2f !important;
+        }
+
+        .error-hint {
+            color: #d32f2f;
+            font-size: 12px;
+            display: none;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+<div class="register-box">
+    <h1>📝 新用户注册</h1>
+    <form method="POST" action="/newuser" onsubmit="return validateRegisterForm();">
+        <input type="text" name="student_name" placeholder="真实姓名" id="student_name" required><br>
+        <div class="error-hint" id="student_name_error">姓名格式错误（2-10个汉字）</div>
+
+        <input type="text" name="student_id" placeholder="学号（格式：20203--）" id="student_id" required><br>
+        <div class="error-hint" id="student_id_error">学号格式错误（6-12位数字）</div>
+
+        <input type="text" name="invite_code" placeholder="邀请码" id="invite_code" required><br>
+        <div class="error-hint" id="invite_code_error">邀请码错误</div>
+
+        <input type="text" name="phone" placeholder="手机号" id="phone" required><br>
+        <div class="error-hint" id="phone_error">手机号格式错误（11位数字）</div>
+
+        <input type="text" name="birthday" placeholder="生日（YYYY-MM-DD，例如2014-01-21）" id="birthday" required>
+        <div class="birthday-note">⚠️ 生日信息是您找回账号的唯一路径，请不要乱填！</div>
+        <div class="error-hint" id="birthday_error">生日格式错误（YYYY-MM-DD）</div>
+
+        <input type="password" name="password" placeholder="设置密码" id="password" required><br>
+        <div class="error-hint" id="password_error">密码至少6位</div>
+
+        <input type="password" name="confirm_password" placeholder="确认密码" id="confirm_password" required><br>
+        <div class="error-hint" id="confirm_password_error">两次密码不一致</div>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+        <button type="submit" class="btn-enter">注 册</button>
+        <div class="back-link"><a href="/">← 返回登录</a></div>
+        <div class="tip">🔒 所有数据加密存储</div>
+    </form>
+</div>
+    <!-- 全局水印 -->
+<div style="position:fixed;bottom:12px;left:16px;font-size:11px;color:rgba(0,0,0,0.10);z-index:999;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:0.2px;user-select:none;">
+  {{ app_version }}
+</div>
+</body>
+</html>
+</html>
