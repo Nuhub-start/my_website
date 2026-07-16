@@ -1,0 +1,12 @@
+{
+    "初出茅庐": {"description": "完成第1次打卡", "icon": "🌱"},
+    "小有成就": {"description": "完成10次打卡", "icon": "🌟"},
+    "坚持不懈": {"description": "连续打卡7天", "icon": "🔥"},
+    "百炼成钢": {"description": "完成50次打卡", "icon": "⚔️"},
+    "打卡达人": {"description": "完成100次打卡", "icon": "👑"},
+    "冒险启程": {"description": "冒险等级达到Lv.5", "icon": "🎒"},
+    "冒险老手": {"description": "冒险等级达到Lv.20", "icon": "🧭"},
+    "传奇冒险家": {"description": "冒险等级达到Lv.35", "icon": "🏆"},
+    "社交达人": {"description": "发送10条私信", "icon": "💬"},
+    "我们终将重逢": {"description": "冒险等级达到Lv.60", "icon": "✨"}
+}
