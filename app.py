@@ -16,7 +16,7 @@ app.secret_key = "your_secret_key_here"
 BASE_DIR = "/home/Nuhub/my_website"
 
 # DeepSeek API 配置
-DEEPSEEK_API_KEY = "sk-28c2c1388cc64d6d85abdc979e831197"
+DEEPSEEK_API_KEY = "sk-your api key"
 DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
 
 # 本地违禁词列表
